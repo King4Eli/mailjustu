@@ -91,13 +91,14 @@ async function backfillDkim(db: Db, dkim: DkimStore) {
   await syncDkimSelectors({ db, dkim });
 }
 
+// First start only: postmaster@MAIL_DOMAIN becomes the super admin, with
+// the password `init` generated into the secrets volume.
 async function ensureSuperAdmin(db: Db, dkim: DkimStore, config: Config) {
   const any = await one(db, "SELECT 1 FROM mailboxes WHERE role = 'super_admin' LIMIT 1");
   if (any) return;
-  const email = config.adminEmail;
-  const domain = email.split("@")[1];
-  const domainId = await ensureDomain(db, dkim, domain);
-  const password = process.env.ADMIN_PASSWORD || readSecret("admin_password");
+  const email = `postmaster@${config.mailDomain}`;
+  const domainId = await ensureDomain(db, dkim, config.mailDomain);
+  const password = readSecret("admin_password");
   await exec(
     db,
     `INSERT INTO mailboxes (domain_id, email, password_hash, role) VALUES (?, ?, ?, 'super_admin')
@@ -108,7 +109,7 @@ async function ensureSuperAdmin(db: Db, dkim: DkimStore, config: Config) {
   console.log(` Super admin created: ${email}`);
   console.log(" Password: in the secrets volume, print it with");
   console.log("   docker compose exec app cat /secrets/admin_password");
-  console.log(" Change it after first sign-in (admin > account).");
+  console.log(" Change it after first sign-in (admin > My account).");
   console.log("------------------------------------------------------------");
 }
 

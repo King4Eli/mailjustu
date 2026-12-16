@@ -40,7 +40,6 @@ services:
     image: ${IMAGE_PREFIX:-ghcr.io/king4eli/mailjustu}-init:${APP_VERSION:-latest}
     environment:
       MAIL_HOSTNAME: ${MAIL_HOSTNAME:-mail.mailjustu.test}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     volumes:
       - secrets:/secrets
       - ./certs:/certs

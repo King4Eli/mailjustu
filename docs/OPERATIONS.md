@@ -8,7 +8,7 @@ many cloud providers block by default.
 
 ```bash
 git clone … && cd mailjustu
-cp .env.example .env     # MAIL_HOSTNAME, MAIL_DOMAIN, optionally ADMIN_EMAIL
+cp .env.example .env     # set MAIL_HOSTNAME and MAIL_DOMAIN
 docker compose up -d     # first start builds images; or: docker compose pull && docker compose up -d
 docker compose exec app cat /secrets/admin_password
 ```
@@ -21,7 +21,7 @@ and the super admin. Both exit; everything else keeps running. Check with
 ## Settings
 
 `.env` only holds what has to be known before the containers start:
-names, ports, images, the first admin. Everything an admin may want to
+names, ports and images. Everything an admin may want to
 change while running (default quota, per-domain mailbox and alias limits,
 folder and attachment limits, sign-in length, login throttling, the public
 IP shown in DNS hints) is in the database: admin > Settings, super admin

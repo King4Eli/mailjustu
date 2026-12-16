@@ -11,7 +11,7 @@ docker compose exec app cat /secrets/admin_password
 ```
 
 Then open http://127.0.0.1:8080/admin and sign in as `postmaster@<MAIL_DOMAIN>`
-(or the `ADMIN_EMAIL` you set). The Domains page lists the DNS records to
+with that password. The Domains page lists the DNS records to
 add. For a public server, put HTTPS in front of the web UI and install a
 real certificate: see [docs/OPERATIONS.md](docs/OPERATIONS.md).
 

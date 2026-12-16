@@ -13,12 +13,8 @@ mkdir -p /secrets
 for name in db_password db_root_password master_password relay_password doveadm_password rspamd_password admin_password; do
   f="/secrets/$name"
   if [ ! -s "$f" ]; then
-    if [ "$name" = admin_password ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
-      printf '%s' "$ADMIN_PASSWORD" > "$f"
-    else
-      # hex: safe to substitute into config files without escaping
-      openssl rand -hex 24 | tr -d '\n' > "$f"
-    fi
+    # hex: safe to substitute into config files without escaping
+    openssl rand -hex 24 | tr -d '\n' > "$f"
     echo "generated secret: $name"
   fi
 done

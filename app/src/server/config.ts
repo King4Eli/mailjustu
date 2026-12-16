@@ -39,7 +39,6 @@ export function loadConfig() {
     port: num("PORT", 8080),
     mailHostname,
     mailDomain,
-    adminEmail: str("ADMIN_EMAIL", `postmaster@${mailDomain}`).toLowerCase(),
     trustProxy: process.env.TRUST_PROXY === "1",
     webDir: str("WEB_DIR", path.resolve("dist/web")),
     dataDir: str("DATA_DIR", "/data"),

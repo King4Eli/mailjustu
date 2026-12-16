@@ -65,8 +65,8 @@ Everything a mailbox owns references `mailboxes.id` with `ON DELETE CASCADE`.
   domains, and rejects envelope senders in our own domains.
 - **Roles**: `user` (webmail), `domain_admin` (manages their own domain's
   mailboxes) and `super_admin` (everything, including domains and
-  services). The first super admin is created by `migrate` from
-  `ADMIN_EMAIL`.
+  services). On first start `migrate` creates
+  `postmaster@<MAIL_DOMAIN>` as super admin, with the generated `admin_password` secret.
 
 ## Secrets
 
