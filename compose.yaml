@@ -143,6 +143,48 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # --- Optional services ---------------------------------------------------
+  # Switched on/off by the super admin (admin > Services). `mailctl` is the
+  # only container with Docker access; it can start/stop nothing but the
+  # services below (allowlist in services/mailctl/reconcile.mjs), using
+  # this very file. They're behind profiles so a plain `docker compose up`
+  # never starts them by itself.
+  mailctl:
+    build: ./services/mailctl
+    image: ${IMAGE_PREFIX:-ghcr.io/king4eli/mailjustu}-mailctl:${APP_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      COMPOSE_PROJECT_NAME: mailjustu
+      PROJECT_DIR: /project
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/project:ro
+      - secrets:/secrets:ro
+      - rspamd_dynamic:/rspamd-dynamic
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  redis:
+    profiles: [redis]
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  clamav:
+    profiles: [clamav]
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes:
+      - clamav_db:/var/lib/clamav
+
 volumes:
   secrets:
   db_data:
@@ -152,3 +194,5 @@ volumes:
   postfix_spool:
   rspamd_data:
   rspamd_dynamic:
+  redis_data:
+  clamav_db:

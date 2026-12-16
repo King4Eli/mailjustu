@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [app, init, postfix, dovecot, rspamd]
+        image: [app, init, postfix, dovecot, rspamd, mailctl]
     steps:
       - uses: actions/checkout@v4
       - name: Image name and context
