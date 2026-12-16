@@ -97,8 +97,8 @@ add `IMAGE_PREFIX=ghcr.io/<owner>/mailjustu`.
 
 ## Automatic deploys (CI)
 
-Every push to `main` that passes lint, tests and the e2e suite publishes
-images, then the `deploy` job SSHes into the server and runs, in the
+Every push to `main` that passes CI (`ci.yml`: lint, tests, e2e, image
+publishing) triggers `deploy.yml`, which SSHes into the server and runs, in the
 checkout: `git checkout <commit>`, `docker compose pull`, `docker compose
 up -d`, pinned to that commit's images (`sha-<commit>`). It fails the run
 if the app isn't healthy within two minutes.
@@ -126,7 +126,8 @@ One-time setup:
    Optionally add required reviewers to the environment, so each deploy
    waits for approval.
 
-Until `DEPLOY_HOST` is set the job just skips. Running `docker compose up
+You can also run it by hand: Actions > Deploy > Run workflow (deploys
+main's current head). Until `DEPLOY_HOST` is set the job just skips. Running `docker compose up
 -d` by hand later uses `latest` (or `APP_VERSION` from `.env`), which is the
 same build as long as nothing newer has been published.
 
