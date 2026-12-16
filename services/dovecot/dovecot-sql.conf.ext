@@ -6,11 +6,12 @@ default_pass_scheme = BLF-CRYPT
 password_query = SELECT email AS user, password_hash AS password \
   FROM mailboxes WHERE email = '%u' AND active = 1
 
-# Quota: the mailbox's own, else its domain's, else DEFAULT_MAILBOX_QUOTA_MB
-# (0 = unlimited) -- the same rule the app shows in the UI.
+# Quota: the mailbox's own, else its domain's, else the default_quota_mb
+# setting (admin > Settings; 0 = unlimited) -- the same rule the app shows.
 user_query = SELECT CONCAT('/var/vmail/', d.name, '/', SUBSTRING_INDEX(m.email, '@', 1)) AS home, \
     5000 AS uid, 5000 AS gid, \
-    CONCAT('*:storage=', COALESCE(m.quota_mb, d.quota_mb, @DEFAULT_QUOTA_MB@), 'M') AS quota_rule \
+    CONCAT('*:storage=', COALESCE(m.quota_mb, d.quota_mb, \
+      (SELECT CAST(value AS UNSIGNED) FROM settings WHERE name = 'default_quota_mb'), 0), 'M') AS quota_rule \
   FROM mailboxes m JOIN domains d ON d.id = m.domain_id \
   WHERE m.email = '%u' AND m.active = 1
 

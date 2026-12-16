@@ -148,6 +148,38 @@ describe("admin", () => {
     });
   });
 
+  describe("settings", () => {
+    it("lists every setting with its value (super admin only)", async () => {
+      expect((await domainAdmin.get("/api/admin/settings")).status).toBe(403);
+      const res = await superAdmin.get("/api/admin/settings");
+      const quota = res.body.settings.find((s: { name: string }) => s.name === "default_quota_mb");
+      expect(quota).toMatchObject({ value: "1024", group: "Limits", unit: "MB" });
+    });
+
+    it("validates all values before saving any", async () => {
+      const bad = await superAdmin.put("/api/admin/settings", {
+        values: { default_quota_mb: 2048, session_ttl_hours: 0 },
+      });
+      expect(bad.status).toBe(400);
+      expect(bad.body.error).toMatch(/Sign-in lasts/);
+      const after = await superAdmin.get("/api/admin/settings");
+      expect(after.body.settings.find((s: { name: string }) => s.name === "default_quota_mb").value).toBe("1024");
+      expect((await superAdmin.put("/api/admin/settings", { values: { nope: 1 } })).status).toBe(400);
+      expect((await superAdmin.put("/api/admin/settings", { values: { public_ip: "not-an-ip" } })).status).toBe(400);
+    });
+
+    it("applies saved settings right away", async () => {
+      const ok = await superAdmin.put("/api/admin/settings", {
+        values: { max_mailboxes_per_domain: 0, public_ip: "203.0.113.7", default_quota_mb: "2048" },
+      });
+      expect(ok.status).toBe(200);
+      const domains = await superAdmin.get("/api/admin/domains");
+      expect(domains.body.defaults).toMatchObject({ maxMailboxesPerDomain: null, quotaMb: 2048 });
+      const a = domains.body.domains[0].dnsRecords.find((r: { type: string }) => r.type === "A");
+      expect(a.value).toBe("203.0.113.7");
+    });
+  });
+
   it("stats count domains and mailboxes", async () => {
     const res = await superAdmin.get("/api/admin/stats");
     expect(res.body.domainCount).toBeGreaterThan(2);

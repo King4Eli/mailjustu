@@ -7,15 +7,18 @@ import { DoveadmUsage, RspamdClient } from "./lib/integrations";
 import { DkimStore } from "./lib/dkim";
 import { Outbox } from "./lib/attachments";
 import { RateLimiter } from "./lib/rateLimit";
+import { SettingsStore } from "./lib/settings";
 import type { Deps } from "./deps";
 import path from "node:path";
 
 // Wires the production implementations of Deps from config.
 export function createDeps(config: Config): Deps {
   const masterPassword = config.imap.masterPassword();
+  const db = createDb(config);
   return {
     config,
-    db: createDb(config),
+    db,
+    settings: new SettingsStore(db),
     mail: new ImapPool({
       host: config.imap.host,
       port: config.imap.port,

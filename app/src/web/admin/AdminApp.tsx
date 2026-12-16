@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { NavLink, Navigate, Route, Routes } from "react-router";
-import { Globe, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Server, Users, X } from "lucide-react";
+import { Globe, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Server, SlidersHorizontal, Users, X } from "lucide-react";
 import "./styles.css";
 import { getMe, logout, onUnauthorized, type Me } from "../shared/http";
 import { adminApi } from "./api";
@@ -11,6 +11,7 @@ import { MailboxesPage } from "./pages/Mailboxes";
 import { DomainsPage } from "./pages/Domains";
 import { ServicesPage } from "./pages/Services";
 import { AccountPage } from "./pages/Account";
+import { SettingsPage } from "./pages/Settings";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 5_000 } },
@@ -117,6 +118,7 @@ function Shell({ me }: { me: Me }) {
         <div className="workspace-label secondary">{isSuper ? "SYSTEM" : "ACCOUNT"}</div>
         <nav>
           {isSuper && <NavItem to="/admin/services" icon={Server} label="Services" onNavigate={close} />}
+          {isSuper && <NavItem to="/admin/settings" icon={SlidersHorizontal} label="Settings" onNavigate={close} />}
           <NavItem to="/admin/account" icon={KeyRound} label="My account" onNavigate={close} />
           <a className="nav-item nav-link" href="/webmail">
             <Mail size={18} />
@@ -158,6 +160,7 @@ function Shell({ me }: { me: Me }) {
             <Route path="mailboxes" element={<MailboxesPage me={me} />} />
             <Route path="domains" element={<DomainsPage me={me} />} />
             {isSuper && <Route path="services" element={<ServicesPage />} />}
+            {isSuper && <Route path="settings" element={<SettingsPage />} />}
             <Route path="account" element={<AccountPage me={me} />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>

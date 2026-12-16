@@ -33,6 +33,7 @@ export const mailboxRoutes = new Hono<AppEnv>()
 
   .get("/", async (c) => {
     const deps = c.get("deps");
+    const { defaultQuotaMb } = await deps.settings.get();
     const scope = adminDomainScope(c.get("user"));
     const rows = await all<{
       id: number;
@@ -48,7 +49,7 @@ export const mailboxRoutes = new Hono<AppEnv>()
               COALESCE(m.quota_mb, d.quota_mb, ?) AS quota_mb
        FROM mailboxes m JOIN domains d ON d.id = m.domain_id
        ${scope ? "WHERE d.name = ?" : ""} ORDER BY m.email`,
-      scope ? [deps.config.limits.defaultQuotaMb, scope] : [deps.config.limits.defaultQuotaMb],
+      scope ? [defaultQuotaMb, scope] : [defaultQuotaMb],
     );
     const mailboxes = await Promise.all(
       rows.map(async (r) => ({
@@ -96,7 +97,7 @@ export const mailboxRoutes = new Hono<AppEnv>()
         if (!domain) throw badRequest(`${parsed.domain} isn't a hosted domain. Add it under Domains first.`);
         if (await one(conn, "SELECT 1 FROM aliases WHERE source = ?", [parsed.email]))
           throw conflict("That address is already an alias, not available as a mailbox");
-        const max = domain.max_mailboxes ?? deps.config.limits.maxMailboxesPerDomain;
+        const max = domain.max_mailboxes ?? (await deps.settings.get()).maxMailboxesPerDomain;
         if (max) {
           const n = await one<{ n: number }>(conn, "SELECT COUNT(*) AS n FROM mailboxes WHERE domain_id = ?", [
             domain.id,

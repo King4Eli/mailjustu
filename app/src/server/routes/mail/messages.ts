@@ -13,7 +13,8 @@ export const messageRoutes = new Hono<AppEnv>()
   // A page of a folder (newest first, sequence-number cursor `before`), or
   // with ?q= a server-side IMAP SEARCH across the whole folder.
   .get("/", async (c) => {
-    const { mail, config } = c.get("deps");
+    const { mail, settings } = c.get("deps");
+    const limits = await settings.get();
     const { email } = c.get("user");
     const folder = folderParam(c);
     const q = c.req.query("q")?.trim() || null;
@@ -30,12 +31,12 @@ export const messageRoutes = new Hono<AppEnv>()
       if (q) {
         const uids = await client.search({ or: [{ subject: q }, { from: q }, { body: q }] }, { uid: true });
         if (!uids || uids.length === 0) return { messages: [], nextBefore: null };
-        range = uids.slice(-config.limits.searchResults);
+        range = uids.slice(-limits.searchResults);
         byUid = true;
       } else {
         const to = before != null ? before - 1 : box.exists;
         if (to < 1) return { messages: [], nextBefore: null };
-        const from = Math.max(1, to - config.limits.messagePageSize + 1);
+        const from = Math.max(1, to - limits.messagePageSize + 1);
         nextBefore = from > 1 ? from : null;
         range = `${from}:${to}`;
       }

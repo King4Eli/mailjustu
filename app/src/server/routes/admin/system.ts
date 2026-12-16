@@ -150,6 +150,15 @@ export const systemRoutes = new Hono<AppEnv>()
     });
   })
 
+  .get("/settings", async (c) => c.json({ settings: await c.get("deps").settings.list() }))
+
+  // Body: { values: { name: value, ... } }. All-or-nothing.
+  .put("/settings", async (c) => {
+    const { values } = await parseBody(c, z.object({ values: z.record(z.unknown()) }));
+    await c.get("deps").settings.update(values);
+    return c.json({ settings: await c.get("deps").settings.list() });
+  })
+
   // Records the desired state; mailctl starts/stops the container within seconds.
   .put("/services/:name", async (c) => {
     const deps = c.get("deps");

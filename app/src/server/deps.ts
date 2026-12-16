@@ -7,6 +7,7 @@ import type { UsageProvider, SpamService } from "./lib/integrations";
 import type { DkimStore } from "./lib/dkim";
 import type { Outbox } from "./lib/attachments";
 import type { RateLimiter } from "./lib/rateLimit";
+import type { SettingsStore } from "./lib/settings";
 import type { ImapFlow } from "imapflow";
 
 // Everything a route touches outside its own request. main.ts wires the
@@ -25,4 +26,5 @@ export interface Deps {
   dkim: DkimStore;
   outbox: Outbox;
   loginLimiter: RateLimiter;
+  settings: SettingsStore;
 }

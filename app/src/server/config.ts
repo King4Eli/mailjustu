@@ -26,11 +26,6 @@ function num(name: string, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-// 0 in env means "no limit"; returned as null.
-function limit(name: string, fallback: number): number | null {
-  const n = num(name, fallback);
-  return n > 0 ? n : null;
-}
 
 function str(name: string, fallback: string): string {
   return process.env[name] || fallback;
@@ -44,7 +39,6 @@ export function loadConfig() {
     port: num("PORT", 8080),
     mailHostname,
     mailDomain,
-    publicIp: str("PUBLIC_IP", ""),
     adminEmail: str("ADMIN_EMAIL", `postmaster@${mailDomain}`).toLowerCase(),
     trustProxy: process.env.TRUST_PROXY === "1",
     webDir: str("WEB_DIR", path.resolve("dist/web")),
@@ -85,22 +79,8 @@ export function loadConfig() {
       password: () => readSecret("rspamd_password", ""),
     },
 
-    sessionTtlMs: num("SESSION_TTL_HOURS", 168) * 3600 * 1000,
-    loginRateLimit: {
-      perEmail: num("LOGIN_RATE_LIMIT_PER_EMAIL", 5),
-      perIp: num("LOGIN_RATE_LIMIT_PER_IP", 20),
-      windowMs: num("LOGIN_RATE_LIMIT_WINDOW_MINUTES", 15) * 60 * 1000,
-    },
-    limits: {
-      messagePageSize: num("MESSAGE_LIST_PAGE_SIZE", 30),
-      searchResults: num("SEARCH_RESULT_LIMIT", 100),
-      maxFoldersPerMailbox: limit("MAX_FOLDERS_PER_MAILBOX", 30),
-      maxAttachments: num("MAX_ATTACHMENTS_PER_MESSAGE", 10),
-      maxAttachmentMb: num("MAX_ATTACHMENT_SIZE_MB", 25),
-      maxMailboxesPerDomain: limit("MAX_MAILBOXES_PER_DOMAIN", 50),
-      maxAliasesPerMailbox: limit("MAX_ALIASES_PER_MAILBOX", 5),
-      defaultQuotaMb: limit("DEFAULT_MAILBOX_QUOTA_MB", 1024),
-    },
+    // Limits, session length and login throttling are DB settings now
+    // (lib/settings.ts, admin > Settings), not env vars.
     worker: {
       pollMs: num("WORKER_POLL_SECONDS", 2) * 1000,
       maxAttempts: num("SCHEDULED_SEND_MAX_ATTEMPTS", 5),

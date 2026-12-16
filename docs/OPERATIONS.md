@@ -8,7 +8,7 @@ many cloud providers block by default.
 
 ```bash
 git clone … && cd mailjustu
-cp .env.example .env     # MAIL_HOSTNAME, MAIL_DOMAIN, optionally ADMIN_EMAIL / PUBLIC_IP
+cp .env.example .env     # MAIL_HOSTNAME, MAIL_DOMAIN, optionally ADMIN_EMAIL
 docker compose up -d     # first start builds images; or: docker compose pull && docker compose up -d
 docker compose exec app cat /secrets/admin_password
 ```
@@ -17,6 +17,16 @@ On the first start, `init` generates secrets and a self-signed
 certificate, then `migrate` creates the schema, the `MAIL_DOMAIN` domain
 and the super admin. Both exit; everything else keeps running. Check with
 `docker compose ps`.
+
+## Settings
+
+`.env` only holds what has to be known before the containers start:
+names, ports, images, the first admin. Everything an admin may want to
+change while running (default quota, per-domain mailbox and alias limits,
+folder and attachment limits, sign-in length, login throttling, the public
+IP shown in DNS hints) is in the database: admin > Settings, super admin
+only. Defaults are seeded on first start, and new settings are added on
+upgrade without touching edited values.
 
 ## DNS
 

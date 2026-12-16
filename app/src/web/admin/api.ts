@@ -65,6 +65,20 @@ export interface OptionalService {
   updatedAt: string;
 }
 
+export interface Setting {
+  name: string;
+  label: string;
+  description: string;
+  group: string;
+  type: "int" | "ip";
+  default: string;
+  min?: number;
+  max?: number;
+  zeroIsUnlimited?: boolean;
+  unit?: string;
+  value: string;
+}
+
 export interface Limits {
   maxMailboxes?: number | string | null;
   maxAliasesPerMailbox?: number | string | null;
@@ -91,4 +105,7 @@ export const adminApi = {
   stats: () => request<Stats>("/admin/stats"),
   services: () => request<{ controllerOnline: boolean; services: OptionalService[] }>("/admin/services"),
   setService: (name: string, enabled: boolean) => request(`/admin/services/${name}`, json("PUT", { enabled })),
+  settings: () => request<{ settings: Setting[] }>("/admin/settings"),
+  saveSettings: (values: Record<string, string>) =>
+    request<{ settings: Setting[] }>("/admin/settings", json("PUT", { values })),
 };

@@ -7,6 +7,7 @@ import mysql from "mysql2/promise";
 import { loadConfig, readSecret, type Config } from "./config";
 import { all, exec, one, type Db } from "./db";
 import { DkimStore } from "./lib/dkim";
+import { SettingsStore } from "./lib/settings";
 import { hashPassword } from "./lib/passwords";
 import { createDomain, syncDkimSelectors } from "./routes/admin/domains";
 
@@ -116,6 +117,7 @@ async function main() {
   const db = await connectWithRetry(config);
   try {
     await applyMigrations(db, path.resolve(process.env.MIGRATIONS_DIR || "migrations"));
+    await new SettingsStore(db).seedDefaults();
     const dkim = new DkimStore(config.dkimDir);
     await ensureDomain(db, dkim, config.mailDomain);
     await ensureSuperAdmin(db, dkim, config);

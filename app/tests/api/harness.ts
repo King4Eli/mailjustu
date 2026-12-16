@@ -13,6 +13,7 @@ import { applyMigrations } from "../../src/server/migrate";
 import { DkimStore } from "../../src/server/lib/dkim";
 import { Outbox } from "../../src/server/lib/attachments";
 import { RateLimiter } from "../../src/server/lib/rateLimit";
+import { SettingsStore } from "../../src/server/lib/settings";
 import { hashPassword } from "../../src/server/lib/passwords";
 import { exec } from "../../src/server/db";
 import type { Deps } from "../../src/server/deps";
@@ -81,8 +82,9 @@ export function setupTestEnv(): () => TestEnv {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "mj-test-"));
     const config = loadConfig();
     config.mailHostname = "mail.example.test";
-    config.limits.maxAliasesPerMailbox = 2;
-    config.loginRateLimit.perEmail = 3;
+    const settings = new SettingsStore(db);
+    await settings.seedDefaults();
+    await settings.update({ max_aliases_per_mailbox: 2, login_limit_per_email: 3 });
     const sieve = new FakeSieve();
     const relay = new FakeRelay();
     const mail = new FakeMail();
@@ -97,6 +99,7 @@ export function setupTestEnv(): () => TestEnv {
       dkim: new DkimStore(path.join(tmp, "dkim")),
       outbox: new Outbox(path.join(tmp, "outbox")),
       loginLimiter: new RateLimiter(),
+      settings,
     };
     env = { deps, app: createApp(deps), sieve, relay, mail, tmp };
   });

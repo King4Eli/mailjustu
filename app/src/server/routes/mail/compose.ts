@@ -56,7 +56,7 @@ async function readComposeForm(c: Context<AppEnv>, deps: Deps): Promise<ComposeF
     from: formString(form, "from"),
     inReplyTo: formString(form, "inReplyTo"),
     references: (formString(form, "references") || "").split(/\s+/).filter(Boolean),
-    attachments: await parseFormAttachments(form, deps.config.limits),
+    attachments: await parseFormAttachments(form, await deps.settings.get()),
     form,
   };
 }

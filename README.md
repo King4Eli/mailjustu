@@ -23,8 +23,9 @@ real certificate: see [docs/OPERATIONS.md](docs/OPERATIONS.md).
   aliases, Sieve filters and block lists, signatures, attachments.
   Remote images stay hidden until the reader asks for them.
 - **Admin**: domains with DNS records (MX, SPF, DMARC, DKIM), mailboxes
-  with roles, quotas and disable/reset, service health, and on/off
-  switches for optional services.
+  with roles, quotas and disable/reset, service health, on/off switches
+  for optional services, and server-wide settings (quotas, limits,
+  sign-in rules) stored in the database rather than in `.env`.
 - **Deliverability**: DKIM and ARC signing for every domain, spam
   filtering (spam lands in Junk), and moving mail to or from Junk trains
   the filter.

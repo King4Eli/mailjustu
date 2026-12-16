@@ -118,7 +118,6 @@ services:
     hostname: ${MAIL_HOSTNAME:-mail.mailjustu.test}
     environment:
       <<: *mail-env
-      DEFAULT_MAILBOX_QUOTA_MB: ${DEFAULT_MAILBOX_QUOTA_MB:-1024}
     volumes:
       - secrets:/secrets:ro
       - ./certs:/certs:ro

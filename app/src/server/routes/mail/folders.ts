@@ -27,11 +27,11 @@ export const folderRoutes = new Hono<AppEnv>()
   })
 
   .post("/", async (c) => {
-    const { mail, config } = c.get("deps");
+    const { mail, settings } = c.get("deps");
     const { email } = c.get("user");
     const { name } = await parseBody(c, z.object({ name: z.unknown() }));
     if (!isValidFolderName(name)) throw badRequest("Folder name is required and cannot contain / or \\");
-    const max = config.limits.maxFoldersPerMailbox;
+    const max = (await settings.get()).maxFoldersPerMailbox;
     await mail.withImap(email, async (client) => {
       if (max) {
         const custom = (await client.list()).filter((box) => !box.specialUse && box.path !== "INBOX");

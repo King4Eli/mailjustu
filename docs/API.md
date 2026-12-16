@@ -62,3 +62,5 @@ show request and response shapes.
 | GET | `/admin/stats` | super | Counts and rspamd stats |
 | GET | `/admin/services` | super | Optional services with status, `controllerOnline` |
 | PUT | `/admin/services/:name` | super | `{ enabled }`; `mailctl` applies it |
+| GET | `/admin/settings` | super | Every setting: label, group, limits and current `value` |
+| PUT | `/admin/settings` | super | `{ values: { name: value } }`. All validated before any is saved |

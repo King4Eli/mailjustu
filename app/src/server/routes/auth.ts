@@ -28,7 +28,8 @@ export const authRoutes = new Hono<AppEnv>()
     const deps = c.get("deps");
     const { email, password } = await parseBody(c, loginSchema);
     const normalized = email.toLowerCase();
-    const { perEmail, perIp, windowMs } = deps.config.loginRateLimit;
+    const settings = await deps.settings.get();
+    const { loginPerEmail: perEmail, loginPerIp: perIp, loginWindowMs: windowMs } = settings;
     const emailKey = `email:${normalized}`;
     const ipKey = `ip:${clientIp(c)}`;
 
@@ -63,7 +64,7 @@ export const authRoutes = new Hono<AppEnv>()
     deps.loginLimiter.clear(emailKey);
     deps.loginLimiter.clear(ipKey);
 
-    const token = await createSession(deps.db, row.id, deps.config.sessionTtlMs, {
+    const token = await createSession(deps.db, row.id, settings.sessionTtlMs, {
       ip: clientIp(c),
       userAgent: c.req.header("user-agent"),
     });
@@ -72,7 +73,7 @@ export const authRoutes = new Hono<AppEnv>()
       secure: isHttps(c),
       sameSite: "Lax",
       path: "/",
-      maxAge: Math.floor(deps.config.sessionTtlMs / 1000),
+      maxAge: Math.floor(settings.sessionTtlMs / 1000),
     });
     return c.json({ email: normalized, role: toRole(row.role), domain: row.domain });
   })

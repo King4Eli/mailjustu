@@ -43,7 +43,7 @@ async function loadUser(c: Context<AppEnv>): Promise<SessionUser | null> {
   const token = getCookie(c, SESSION_COOKIE);
   if (!token) return null;
   const deps = c.get("deps");
-  return getSession(deps.db, token, deps.config.sessionTtlMs);
+  return getSession(deps.db, token, (await deps.settings.get()).sessionTtlMs);
 }
 
 export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {

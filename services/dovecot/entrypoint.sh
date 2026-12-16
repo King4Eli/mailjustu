@@ -12,7 +12,6 @@ sed -e "s|@DB_PASSWORD@|$(secret db_password)|g" \
     -e "s|@DB_HOST@|${DB_HOST:-db}|g" \
     -e "s|@DB_NAME@|${DB_NAME:-mailjustu}|g" \
     -e "s|@DB_USER@|${DB_USER:-mailjustu}|g" \
-    -e "s|@DEFAULT_QUOTA_MB@|$(printf '%d' "${DEFAULT_MAILBOX_QUOTA_MB:-1024}")|g" \
     /etc/dovecot/dovecot-sql.conf.ext.tmpl > /etc/dovecot/local/dovecot-sql.conf.ext
 
 hash() { doveadm pw -s BLF-CRYPT -p "$1"; }

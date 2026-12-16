@@ -74,6 +74,7 @@ export async function createDomain(
 export const domainRoutes = new Hono<AppEnv>()
   .get("/", requireDomainAdmin, async (c) => {
     const deps = c.get("deps");
+    const settings = await deps.settings.get();
     const scope = adminDomainScope(c.get("user"));
     const rows = await all<DomainRow>(
       deps.db,
@@ -92,14 +93,14 @@ export const domainRoutes = new Hono<AppEnv>()
         dnsRecords: buildDnsRecords({
           domain: row.name,
           hostname: deps.config.mailHostname,
-          publicIp: deps.config.publicIp,
+          publicIp: settings.publicIp,
           dkim: dkim_selector && dkim_public_key ? { selector: dkim_selector, publicKey: dkim_public_key } : null,
         }),
       })),
       defaults: {
-        maxMailboxesPerDomain: deps.config.limits.maxMailboxesPerDomain,
-        maxAliasesPerMailbox: deps.config.limits.maxAliasesPerMailbox,
-        quotaMb: deps.config.limits.defaultQuotaMb,
+        maxMailboxesPerDomain: settings.maxMailboxesPerDomain,
+        maxAliasesPerMailbox: settings.maxAliasesPerMailbox,
+        quotaMb: settings.defaultQuotaMb,
       },
     });
   })
@@ -117,7 +118,7 @@ export const domainRoutes = new Hono<AppEnv>()
         dnsRecords: buildDnsRecords({
           domain: name,
           hostname: deps.config.mailHostname,
-          publicIp: deps.config.publicIp,
+          publicIp: (await deps.settings.get()).publicIp,
           dkim,
         }),
       },

@@ -1184,3 +1184,52 @@ main {
 .nav-link {
   text-decoration: none;
 }
+.settings-grid {
+  display: grid;
+  gap: 4px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px 0;
+  border-top: 1px solid #edf0f5;
+}
+.setting-row:first-child {
+  border-top: none;
+}
+.setting-row strong {
+  display: block;
+  font-size: 14px;
+}
+.setting-row span {
+  display: block;
+  font-size: 13px;
+  color: #6b7284;
+  margin-top: 2px;
+}
+.setting-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.setting-input input {
+  width: 160px;
+  border: 1px solid #e3e6ee;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+}
+.setting-input small {
+  width: 52px;
+  color: #6b7284;
+}
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 32px;
+}

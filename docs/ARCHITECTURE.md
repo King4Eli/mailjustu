@@ -40,6 +40,7 @@ nothing else to provision. If you change the schema, update those queries.
 | `mail_filters` | Rules compiled into each mailbox's Sieve script |
 | `user_settings` | Signature |
 | `scheduled_sends` (+ `_attachments`) | Undo Send and Send later queue. Attachment bytes live on disk |
+| `settings` | Server-wide limits and options edited in admin > Settings (definitions in `app/src/server/lib/settings.ts`; Dovecot reads `default_quota_mb`) |
 | `optional_services`, `heartbeats` | Desired state for optional services; liveness of worker and mailctl |
 
 Everything a mailbox owns references `mailboxes.id` with `ON DELETE CASCADE`.
@@ -49,7 +50,7 @@ Everything a mailbox owns references `mailboxes.id` with `ON DELETE CASCADE`.
 - **Web login** checks the password against `mailboxes.password_hash`, the
   same column Dovecot uses. On success the server stores a random token's
   SHA-256 in `sessions` and sends the token as an `HttpOnly; SameSite=Lax`
-  cookie. Sessions expire on a sliding `SESSION_TTL_HOURS` window.
+  cookie. Sessions expire on a sliding window (the `session_ttl_hours` setting).
   Password resets and disabling a mailbox delete its sessions.
 - **CSRF**: every non-GET API request must carry
   `X-Requested-With: mailjustu`, and any `Origin` header must match the host.

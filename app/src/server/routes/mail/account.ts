@@ -39,7 +39,7 @@ export const aliasRoutes = new Hono<AppEnv>()
           "SELECT max_aliases_per_mailbox FROM domains WHERE id = ? FOR UPDATE",
           [user.domainId],
         );
-        const max = domain?.max_aliases_per_mailbox ?? deps.config.limits.maxAliasesPerMailbox;
+        const max = domain?.max_aliases_per_mailbox ?? (await deps.settings.get()).maxAliasesPerMailbox;
         if (max) {
           const row = await one<{ n: number }>(conn, "SELECT COUNT(*) AS n FROM aliases WHERE mailbox_id = ?", [
             user.mailboxId,
@@ -221,7 +221,7 @@ export const settingsRoutes = new Hono<AppEnv>()
       deps.db,
       `SELECT COALESCE(m.quota_mb, d.quota_mb, ?) AS quota_mb
        FROM mailboxes m JOIN domains d ON d.id = m.domain_id WHERE m.id = ?`,
-      [deps.config.limits.defaultQuotaMb, user.mailboxId],
+      [(await deps.settings.get()).defaultQuotaMb, user.mailboxId],
     );
     return c.json({ usedBytes: await deps.usage.usageBytes(user.email), quotaMb: row?.quota_mb ?? null });
   });
