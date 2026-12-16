@@ -48,7 +48,10 @@ export function createApp(deps: Deps) {
     c.header("Cache-Control", "no-store");
   });
 
-  app.get("/api/ping", (c) => c.json({ ok: true, version: deps.config.version }));
+  // Public: what the sign-in pages show before anyone is authenticated.
+  app.get("/api/ping", (c) =>
+    c.json({ ok: true, version: deps.config.version, hostname: deps.config.mailHostname }),
+  );
   app.get("/healthz", (c) => c.text("ok"));
 
   app.route("/api/auth", authRoutes);

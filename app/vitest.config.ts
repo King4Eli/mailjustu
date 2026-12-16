@@ -2,6 +2,9 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
+    // API test files each create their own database; run files one at a
+    // time so they don't fight over the shared MariaDB connection limit.
+    fileParallelism: false,
     projects: [
       { test: { name: "unit", include: ["tests/unit/**/*.test.ts"], environment: "node" } },
       {
@@ -9,9 +12,6 @@ export default defineConfig({
           name: "api",
           include: ["tests/api/**/*.test.ts"],
           environment: "node",
-          // Each file gets its own throwaway database; keep files sequential
-          // so they don't fight over the shared MariaDB connection limit.
-          fileParallelism: false,
           testTimeout: 20_000,
           hookTimeout: 60_000,
         },
