@@ -8,7 +8,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   return withApiErrors(async () => {
-    const { email } = requireSession(req);
+    const { email } = await requireSession(req);
     const { id } = await params;
     // Ownership check: only ever delete an alias that actually points at you.
     await pool.query(

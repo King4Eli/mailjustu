@@ -1,4 +1,4 @@
-# Tests bigapp, then builds and pushes both of this repo's images to GitHub
+# Lints, typechecks and tests bigapp, then builds and pushes both of this repo's images to GitHub
 # Container Registry (ghcr.io). Other services in compose use upstream images.
 #
 #   push to main      -> :main, :latest, :sha-<short>
@@ -37,6 +37,8 @@ jobs:
           cache: npm
           cache-dependency-path: bigapp/package-lock.json
       - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
 
   image:

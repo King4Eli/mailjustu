@@ -8,7 +8,7 @@ type Ctx = { params: Promise<{ id: string }> };
 // Cancels a still-pending send. Scoped to 'pending' so it can't race the poller.
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   return withApiErrors(async () => {
-    const { email } = requireSession(req);
+    const { email } = await requireSession(req);
     const id = Number((await params).id);
     const [result] = await pool.query(
       "UPDATE scheduled_sends SET status = 'canceled' WHERE id = ? AND mailbox_email = ? AND status = 'pending'",

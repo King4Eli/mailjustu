@@ -9,7 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ uid: string; index: string }> },
 ) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const folder = req.nextUrl.searchParams.get("folder") || "INBOX";
     const { uid: uidParam, index: indexParam } = await params;
     const uid = Number(uidParam);

@@ -14,7 +14,7 @@ const DOMAIN_PATTERN =
 
 export async function GET(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email } = requireSession(req);
+    const { email } = await requireSession(req);
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT id, name, field, match_type, value, action, action_folder, position, enabled
        FROM mail_filters WHERE mailbox_email = ? ORDER BY position, id`,
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 // Every mutation regenerates and reinstalls the mailbox's whole Sieve script.
 export async function POST(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const body = (await req.json().catch(() => ({}))) || {};
     const { name, field, matchType, value, action, actionFolder } = body;
     if (!name?.trim()) return apiError(400, "name is required");

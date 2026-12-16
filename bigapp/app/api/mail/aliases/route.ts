@@ -6,7 +6,7 @@ import type { RowDataPacket } from "mysql2";
 
 export async function GET(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email } = requireSession(req);
+    const { email } = await requireSession(req);
     const [rows] = await pool.query<RowDataPacket[]>(
       "SELECT id, source FROM virtual_aliases WHERE destination = ? ORDER BY id DESC",
       [email],
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email } = requireSession(req);
+    const { email } = await requireSession(req);
     const { alias } = (await req.json().catch(() => ({}))) || {};
     const match = /^([^@\s]+)@([^@\s]+)$/.exec(
       (alias || "").trim().toLowerCase(),

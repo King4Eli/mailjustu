@@ -167,6 +167,39 @@ export default function App() {
   // silentRefresh's merge so a poll that races the request can't resurrect
   // them into the list while they're mid-flight.
   const removingIdsRef = useRef<Set<string>>(new Set());
+  // Messages confirmed removed server-side, keyed by folder+uid (uids are
+  // only unique per folder -- Inbox and Sent can share one), with an expiry.
+  // A poll that was already in flight when the delete landed would otherwise
+  // re-add the message, and mergeById then keeps it until a full reload.
+  const removedRef = useRef<Map<string, number>>(new Map());
+  const REMOVED_TTL_MS = 5 * 60 * 1000;
+
+  function removedKey(folder: string, id: string) {
+    return `${folder}\u0000${id}`;
+  }
+
+  // True if this message must not be shown: mid-removal or recently removed.
+  function isGone(m: EmailMessage, fallbackFolder: string) {
+    if (removingIdsRef.current.has(m.id)) return true;
+    const key = removedKey(m.sourceFolder || fallbackFolder, m.id);
+    const expires = removedRef.current.get(key);
+    if (expires == null) return false;
+    if (expires < Date.now()) {
+      removedRef.current.delete(key);
+      return false;
+    }
+    return true;
+  }
+
+  // Records a confirmed removal and drops it from the cached raw Inbox/Sent
+  // lists the merged view is rebuilt from on every poll.
+  function markRemoved(folder: string, id: string) {
+    removedRef.current.set(removedKey(folder, id), Date.now() + REMOVED_TTL_MS);
+    const p = paginationRef.current;
+    const keep = (m: EmailMessage) => !(m.id === id && m.sourceFolder === folder);
+    if (p.inboxRaw) p.inboxRaw = p.inboxRaw.filter(keep);
+    if (p.sentRaw) p.sentRaw = p.sentRaw.filter(keep);
+  }
   // Pagination cursors, plus raw per-folder lists for the merged Inbox+Sent view.
   const paginationRef = useRef<{
     mode: "single" | "inbox" | "none";
@@ -251,12 +284,12 @@ export default function App() {
             api.getMessages(inboxFolder.id),
             api.getMessages(sentFolder.id),
           ]);
-          const inboxMessages = inboxRes.messages.map((m) =>
-            toEmailMessage(m, inboxFolder.id),
-          );
-          const sentMessages = sentRes.messages.map((m) =>
-            toEmailMessage(m, sentFolder.id),
-          );
+          const inboxMessages = inboxRes.messages
+            .map((m) => toEmailMessage(m, inboxFolder.id))
+            .filter((m) => !isGone(m, inboxFolder.id));
+          const sentMessages = sentRes.messages
+            .map((m) => toEmailMessage(m, sentFolder.id))
+            .filter((m) => !isGone(m, sentFolder.id));
           paginationRef.current = {
             mode: "inbox",
             inboxBefore: inboxRes.nextBefore,
@@ -274,6 +307,7 @@ export default function App() {
           setMessages(
             apiMessages
               .map((m) => toEmailMessage(m))
+              .filter((m) => !isGone(m, folderId))
               .sort(
                 (a, b) =>
                   new Date(b.date).getTime() - new Date(a.date).getTime(),
@@ -357,15 +391,19 @@ export default function App() {
           api.getMessages(inboxFolder.id),
           api.getMessages(sentFolder.id),
         ]);
-        const freshInbox = inboxRes.messages
-          .map((m) => toEmailMessage(m, inboxFolder.id))
-          .filter((m) => !removingIdsRef.current.has(m.id));
-        const freshSent = sentRes.messages
-          .map((m) => toEmailMessage(m, sentFolder.id))
-          .filter((m) => !removingIdsRef.current.has(m.id));
+        const freshInbox = inboxRes.messages.map((m) =>
+          toEmailMessage(m, inboxFolder.id),
+        );
+        const freshSent = sentRes.messages.map((m) =>
+          toEmailMessage(m, sentFolder.id),
+        );
         const p = paginationRef.current;
-        const mergedInbox = mergeById(p.inboxRaw || [], freshInbox);
-        const mergedSent = mergeById(p.sentRaw || [], freshSent);
+        const mergedInbox = mergeById(p.inboxRaw || [], freshInbox).filter(
+          (m) => !isGone(m, inboxFolder.id),
+        );
+        const mergedSent = mergeById(p.sentRaw || [], freshSent).filter(
+          (m) => !isGone(m, sentFolder.id),
+        );
         paginationRef.current = {
           ...p,
           mode: "inbox",
@@ -376,11 +414,12 @@ export default function App() {
         };
         setMessages(buildInboxThreads(mergedInbox, mergedSent));
       } else {
-        const { messages: apiMessages } = await api.getMessages(activeFolder);
-        const fresh = apiMessages
-          .map((m) => toEmailMessage(m))
-          .filter((m) => !removingIdsRef.current.has(m.id));
-        setMessages((prev) => mergeById(prev, fresh));
+        const folderAtStart = activeFolder;
+        const { messages: apiMessages } = await api.getMessages(folderAtStart);
+        const fresh = apiMessages.map((m) => toEmailMessage(m));
+        setMessages((prev) =>
+          mergeById(prev, fresh).filter((m) => !isGone(m, folderAtStart)),
+        );
       }
       loadFolders();
     } catch {
@@ -685,6 +724,8 @@ export default function App() {
     const prevSelectedId = selectedId;
     const prevSelectedMessage = selectedMessage;
     const wasSelected = selectedId === id;
+    const folder =
+      messages.find((m) => m.id === id)?.sourceFolder || activeFolder;
     setMessages((prev) => prev.filter((m) => m.id !== id));
     removingIdsRef.current.add(id);
     if (wasSelected) {
@@ -693,6 +734,7 @@ export default function App() {
     }
     try {
       await action();
+      markRemoved(folder, id);
       loadFolders();
       if (successMessage) push(successMessage, "success");
     } catch (err) {
@@ -758,6 +800,11 @@ export default function App() {
         }),
       );
       const failedIds = ids.filter((_, i) => results[i].status === "rejected");
+      ids.forEach((id, i) => {
+        if (results[i].status !== "fulfilled") return;
+        const message = prevMessages.find((m) => m.id === id);
+        markRemoved(message?.sourceFolder || activeFolder, id);
+      });
       if (failedIds.length > 0) {
         // Only the failed ones go back -- successes stay removed.
         const failedSet = new Set(failedIds);

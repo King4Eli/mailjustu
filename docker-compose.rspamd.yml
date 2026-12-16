@@ -15,6 +15,11 @@ services:
     image: redis:8-alpine
     container_name: mail-redis
     restart: unless-stopped
+    # Persist to disk: also holds webmail sessions (db 1), which should
+    # survive a Redis container recreate, not just a server restart.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
     networks:
       - mail_justu_network
     healthcheck:
@@ -41,10 +46,21 @@ services:
     networks:
       - mail_justu_network
 
+  # With Redis present, the server keeps sessions there (db 1; rspamd uses
+  # db 0) so logins survive restarts/redeploys. Also needs SESSION_SECRET
+  # in env/api.env -- without it the server falls back to memory sessions.
+  mail_justu_server:
+    environment:
+      - REDIS_URL=redis://mail_justu_redis:6379/1
+    depends_on:
+      mail_justu_redis:
+        condition: service_healthy
+
 networks:
   mail_justu_network:
     driver: bridge
 volumes:
+  redis_data:
   rspamd_data:
   rspamd_config:
     name: mail_justu_rspamd_config

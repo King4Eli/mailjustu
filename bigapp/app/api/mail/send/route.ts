@@ -12,7 +12,7 @@ import type { RowDataPacket } from "mysql2";
 
 export async function POST(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const form = await req.formData();
     const to = form.get("to") as string | null;
     const cc = form.get("cc") as string | null;

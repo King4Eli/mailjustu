@@ -61,39 +61,48 @@ frontends served from the same origin as the API.
 | `validators.ts` | Dependency-free validation (email/domain normalization, folder name checks); kept DB/IMAP-free so it's unit-testable |
 
 `lib/api/__tests__/` (`auth.test.ts`, `validators.test.ts`) covers the
-DB/IMAP-free logic -- 9 tests, `npm test` in `bigapp/` (node's built-in
+DB/IMAP-free logic -- 13 tests, `npm test` in `bigapp/` (node's built-in
 runner, `--experimental-strip-types`, no build step). No coverage yet for
 the IMAP/SMTP/MySQL-backed routes (needs a mocked or containerized
 harness).
 
-Docker image: `bigapp/Dockerfile` avoids Next.js `output: 'standalone'` --
-its pruned `node_modules` doesn't trace `scripts/bootstrap-admin.js`
-(invoked via `docker exec`, outside the request path), so the image ships
-full `node_modules`.
+Docker image: `bigapp/Dockerfile` uses Next.js `output: "standalone"`
+(~350 MB vs ~1.3 GB shipping full `node_modules`). `scripts/` is copied in
+separately; `mysql2` and `bcryptjs` are `serverExternalPackages` so
+`bootstrap-admin.js` (plain node, outside Next) can still import them.
+
+IMAP: `withImap` (`lib/api/imap.ts`) leases from a per-account connection
+pool instead of connecting per call -- up to `IMAP_POOL_MAX_PER_USER`
+(default 3) exclusive connections, closed after `IMAP_POOL_IDLE_SECONDS`
+(default 60) idle, keyed by email + password hash. Login always does a
+fresh LOGIN (`verifyImapLogin`) and seeds the pool; logout closes idle ones.
 
 ## Sessions
 
 Login is real IMAP auth, no separate credential store: `POST
-/api/auth/login` opens an IMAP connection with the submitted
-email/password (`withImap`), creates a session only on success. Sessions
-are a **plain in-memory `Map<token, Session>`** in `auth.ts` (module-level,
-works because `next start` is one long-running process, no clustering) --
-not JWTs, not Redis, not a DB table:
+/api/auth/login` does a fresh IMAP LOGIN with the submitted
+email/password (`verifyImapLogin`) and creates a session only on success.
+Opaque bearer token -> session, not JWTs:
 
 ```ts
 Session = { email, password, role: 'super'|'domain'|'user', domain, expires }
 ```
 
-Plaintext password stays in the session (needed to open per-request
-IMAP/SMTP as that user -- no service account), never sent back to the
-browser; the browser holds only the opaque bearer token.
-`SESSION_TTL_MINUTES` (`./env/api.env`, default 120) sets both initial
-expiry and the sliding-window renewal per authenticated request; a
-background `setInterval` sweeps expired entries every 60s.
+Storage (`auth.ts`):
 
-Implication: session storage is single-replica, wiped on container
-restart. Redis (already up with the rspamd overlay) could back sessions --
-not done yet, see [`.todo.txt`](./.todo.txt).
+- **Redis** when `REDIS_URL` and `SESSION_SECRET` (32+ chars) are set --
+  `docker-compose.rspamd.yml` sets `REDIS_URL` (db 1; rspamd uses db 0).
+  Survives server restarts/redeploys. Each value is AES-256-GCM encrypted
+  with a key derived from `SESSION_SECRET`, stored under
+  `mailjustu:session:<sha256(token)>`, so a Redis dump yields neither
+  passwords nor usable tokens. Changing `SESSION_SECRET` signs everyone out.
+  Redis down -> API returns 503.
+- **In-memory `Map`** otherwise -- single replica, wiped on restart.
+
+Plaintext password stays in the session (needed for per-user IMAP/SMTP --
+no service account), never sent back to the browser.
+`SESSION_TTL_MINUTES` (`./env/api.env`, default 120) is a sliding window,
+renewed on each authenticated request (Redis: `EXPIRE`).
 
 ## Request flow (typical mail route)
 

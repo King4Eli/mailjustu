@@ -10,7 +10,7 @@ type Ctx = { params: Promise<{ uid: string }> };
 
 export async function GET(req: NextRequest, { params }: Ctx) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const folder = req.nextUrl.searchParams.get("folder") || "INBOX";
     const uid = Number((await params).uid);
     const message = await withImap(email, password, async (client) => {
@@ -72,7 +72,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const folder = req.nextUrl.searchParams.get("folder") || "INBOX";
     const uid = Number((await params).uid);
     const { flag, value } = (await req.json().catch(() => ({}))) || {};
@@ -91,7 +91,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const folder = req.nextUrl.searchParams.get("folder") || "INBOX";
     const uid = Number((await params).uid);
     await withImap(email, password, async (client) => {

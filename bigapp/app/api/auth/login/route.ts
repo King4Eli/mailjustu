@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { withImap } from "@/lib/api/imap";
+import { verifyImapLogin } from "@/lib/api/imap";
 import { createSession, isSuperAdminEmail } from "@/lib/api/auth";
 import { pool } from "@/lib/api/db";
 import {
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-      await withImap(normalizedEmail, password, async () => {});
+      await verifyImapLogin(normalizedEmail, password);
     } catch (err) {
       console.error("IMAP login failed for", normalizedEmail, err);
       // imapflow flags a rejected LOGIN/AUTHENTICATE with authenticationFailed;
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
         ? "domain"
         : "user";
 
-    const token = createSession(normalizedEmail, password, role, domain);
+    const token = await createSession(normalizedEmail, password, role, domain);
     return Response.json({ token, email: normalizedEmail, role, domain });
   });
 }

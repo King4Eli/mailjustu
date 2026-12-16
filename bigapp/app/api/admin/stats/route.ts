@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   return withApiErrors(async () => {
-    requireSuperAdmin(req);
+    await requireSuperAdmin(req);
     const [[{ mailboxCount }]] = await pool.query<RowDataPacket[]>(
       "SELECT COUNT(*) AS mailboxCount FROM virtual_users",
     );

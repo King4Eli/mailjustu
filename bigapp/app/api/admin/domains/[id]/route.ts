@@ -8,7 +8,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   return withApiErrors(async () => {
-    const { adminScope } = requireDomainAdmin(req);
+    const { adminScope } = await requireDomainAdmin(req);
     const { id } = await params;
     const { maxMailboxes, maxAliasesPerMailbox, quotaMb } =
       (await req.json().catch(() => ({}))) || {};
@@ -31,7 +31,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   return withApiErrors(async () => {
-    requireSuperAdmin(req);
+    await requireSuperAdmin(req);
     const { id } = await params;
     await pool.query("DELETE FROM virtual_domains WHERE id = ?", [id]);
     return Response.json({ ok: true });

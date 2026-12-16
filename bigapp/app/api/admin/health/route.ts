@@ -27,7 +27,7 @@ function pingPort(
 
 export async function GET(req: NextRequest) {
   return withApiErrors(async () => {
-    requireSuperAdmin(req);
+    await requireSuperAdmin(req);
 
     // Hostnames come from env so renaming a service in docker-compose.yml
     // (and the corresponding .env file) is the only place that needs to change.

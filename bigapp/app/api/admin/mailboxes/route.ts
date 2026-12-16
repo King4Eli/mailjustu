@@ -9,7 +9,7 @@ import type { RowDataPacket, ResultSetHeader } from "mysql2";
 
 export async function GET(req: NextRequest) {
   return withApiErrors(async () => {
-    const { adminScope } = requireDomainAdmin(req);
+    const { adminScope } = await requireDomainAdmin(req);
     const { domain } = adminScope;
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT vu.id, vu.email, vd.name AS domain, vu.is_admin, vu.created_at,
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   return withApiErrors(async () => {
-    const { adminScope } = requireDomainAdmin(req);
+    const { adminScope } = await requireDomainAdmin(req);
     const { email, password, isAdmin } =
       (await req.json().catch(() => ({}))) || {};
     if (!email || !password) {

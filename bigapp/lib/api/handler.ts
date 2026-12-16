@@ -22,6 +22,8 @@ const UNAVAILABLE_CODES = new Set([
   "GREETING_TIMEOUT",
   "UPGRADE_TIMEOUT",
   "NoConnection",
+  // session store (Redis) down -- see lib/api/auth.ts
+  "SESSION_STORE_UNAVAILABLE",
   "PROTOCOL_CONNECTION_LOST",
   "ER_ACCESS_DENIED_ERROR",
   "ER_BAD_DB_ERROR",

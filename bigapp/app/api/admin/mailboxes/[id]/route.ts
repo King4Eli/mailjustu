@@ -9,7 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   return withApiErrors(async () => {
-    const { adminScope } = requireDomainAdmin(req);
+    const { adminScope } = await requireDomainAdmin(req);
     const { id } = await params;
     const { isAdmin, password } = (await req.json().catch(() => ({}))) || {};
 
@@ -46,7 +46,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   return withApiErrors(async () => {
-    const { session, adminScope } = requireDomainAdmin(req);
+    const { session, adminScope } = await requireDomainAdmin(req);
     const { domain } = adminScope;
     const { id } = await params;
     const [[row]] = await pool.query<RowDataPacket[]>(

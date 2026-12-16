@@ -7,7 +7,7 @@ import type { RowDataPacket } from "mysql2";
 
 export async function GET(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email } = requireSession(req);
+    const { email } = await requireSession(req);
     const [[row]] = await pool.query<RowDataPacket[]>(
       `SELECT COALESCE(vd.quota_mb, ?) AS quota_mb
        FROM virtual_users vu JOIN virtual_domains vd ON vu.domain_id = vd.id

@@ -11,7 +11,7 @@ const DOMAIN_RE =
 
 export async function GET(req: NextRequest) {
   return withApiErrors(async () => {
-    const { adminScope } = requireDomainAdmin(req);
+    const { adminScope } = await requireDomainAdmin(req);
     const { domain } = adminScope;
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT vd.id, vd.name, vd.max_mailboxes, vd.max_aliases_per_mailbox, vd.quota_mb,
@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
 // Infra-level -- reserved for super admins.
 export async function POST(req: NextRequest) {
   return withApiErrors(async () => {
-    requireSuperAdmin(req);
+    await requireSuperAdmin(req);
     const { name, maxMailboxes, maxAliasesPerMailbox, quotaMb } =
       (await req.json().catch(() => ({}))) || {};
     const normalized = (name || "").trim().toLowerCase();

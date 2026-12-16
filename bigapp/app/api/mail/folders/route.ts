@@ -6,7 +6,7 @@ import { apiError, withApiErrors } from "@/lib/api/handler";
 
 export async function GET(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const folders = await withImap(email, password, async (client) => {
       const list = await client.list();
       return Promise.all(
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const { name } = (await req.json().catch(() => ({}))) || {};
     if (!isValidFolderName(name))
       return apiError(400, "name is required and cannot contain / or \\");
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const { path: folderPath } = (await req.json().catch(() => ({}))) || {};
     if (!folderPath) return apiError(400, "path is required");
     try {

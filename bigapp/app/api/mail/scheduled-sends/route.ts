@@ -11,7 +11,7 @@ import type { RowDataPacket } from "mysql2";
 // This mailbox's still-pending scheduled/undo-window sends.
 export async function GET(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email } = requireSession(req);
+    const { email } = await requireSession(req);
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT id, to_addresses, subject, send_at
        FROM scheduled_sends
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
 // Same shape as POST /api/mail/send, plus sendAt -- queues instead of sending.
 export async function POST(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email } = requireSession(req);
+    const { email } = await requireSession(req);
     const form = await req.formData();
     const to = form.get("to") as string | null;
     const cc = form.get("cc") as string | null;

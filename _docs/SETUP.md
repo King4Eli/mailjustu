@@ -113,7 +113,8 @@ never an `env_file:`, never injected. Holds `MAIL_HOSTNAME` (Postfix
 
 `.github/workflows/docker.yml` tests `bigapp`, then builds and pushes both
 images: pushes to `main` -> `:main`, `:latest`, `:sha-<short>`; tags
-`v1.2.3` -> `:1.2.3`, `:1.2`. PRs build without pushing. Set
+`v1.2.3` -> `:1.2.3`, `:1.2`. PRs build without pushing. Lint
+(`npm run lint`), typecheck (`npm run typecheck`) and tests gate the build. Set
 `APP_VERSION` to one of those tags. GHCR packages are private by default,
 so on the server first run
 `echo <PAT with read:packages> | docker login ghcr.io -u <github-user> --password-stdin`
@@ -128,7 +129,10 @@ so on the server first run
   `RSPAMD_HOST`/`RSPAMD_PORT`/`RSPAMD_CONTROLLER_PASSWORD`;
   `DOVEADM_HOST`/`DOVEADM_PORT` (usage stats);
   `SUPER_ADMIN_EMAILS`/`SUPER_ADMIN_PASSWORD` (see
-  [ADMIN.md](./ADMIN.md)); `SESSION_TTL_MINUTES`;
+  [ADMIN.md](./ADMIN.md)); `SESSION_TTL_MINUTES`; `SESSION_SECRET`
+  (encrypts Redis-stored sessions -- `openssl rand -hex 32`; without it, or
+  without the rspamd overlay's Redis, sessions are in-memory and lost on
+  restart);
   `LOGIN_RATE_LIMIT_MAX_ATTEMPTS`/`LOGIN_RATE_LIMIT_MAX_ATTEMPTS_PER_IP`/
   `LOGIN_RATE_LIMIT_WINDOW_MINUTES` (in-memory throttle, `lib/api/rateLimit.ts`);
   `MESSAGE_LIST_PAGE_SIZE`;

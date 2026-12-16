@@ -15,7 +15,7 @@ const DOMAIN_PATTERN =
 
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const id = Number((await params).id);
     const body = (await req.json().catch(() => ({}))) || {};
 
@@ -85,7 +85,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const id = Number((await params).id);
     const [result] = await pool.query(
       "DELETE FROM mail_filters WHERE id = ? AND mailbox_email = ?",

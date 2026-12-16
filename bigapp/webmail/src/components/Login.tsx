@@ -20,6 +20,7 @@ export function Login({ onLogin }: LoginProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return; // Enter pressed again while a request is in flight
     setError("");
     setLoading(true);
     try {
@@ -39,6 +40,7 @@ export function Login({ onLogin }: LoginProps) {
     >
       <form
         onSubmit={handleSubmit}
+        aria-busy={loading}
         className="w-full max-w-sm rounded-2xl border p-8 shadow-sm"
         style={{
           borderColor: "var(--border)",
@@ -60,6 +62,8 @@ export function Login({ onLogin }: LoginProps) {
           </span>
         </div>
 
+        {/* A disabled fieldset disables every input and button inside it. */}
+        <fieldset disabled={loading} className="m-0 min-w-0 border-0 p-0">
         <label
           className="mb-1 block text-xs font-medium"
           style={{ color: "var(--text-muted)" }}
@@ -72,7 +76,7 @@ export function Login({ onLogin }: LoginProps) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@mail.example.com"
-          className="mb-4 w-full rounded-lg border px-3 py-2 text-sm outline-none"
+          className="mb-4 w-full rounded-lg border px-3 py-2 text-sm outline-none disabled:opacity-60"
           style={{
             borderColor: "var(--border)",
             color: "var(--text)",
@@ -93,7 +97,7 @@ export function Login({ onLogin }: LoginProps) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full rounded-lg border px-3 py-2 pr-9 text-sm outline-none"
+            className="w-full rounded-lg border px-3 py-2 pr-9 text-sm outline-none disabled:opacity-60"
             style={{
               borderColor: "var(--border)",
               color: "var(--text)",
@@ -113,7 +117,11 @@ export function Login({ onLogin }: LoginProps) {
         </div>
 
         {error && (
-          <p className="mb-4 text-sm" style={{ color: "var(--danger)" }}>
+          <p
+            role="alert"
+            className="mb-4 text-sm"
+            style={{ color: "var(--danger)" }}
+          >
             {error}
           </p>
         )}
@@ -121,7 +129,7 @@ export function Login({ onLogin }: LoginProps) {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg py-2.5 text-sm font-medium text-white transition disabled:opacity-60"
+          className="w-full rounded-lg py-2.5 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-60"
           style={{ background: "var(--accent)" }}
         >
           {loading ? "Signing in…" : "Sign in"}
@@ -130,7 +138,7 @@ export function Login({ onLogin }: LoginProps) {
         <button
           type="button"
           onClick={() => setShowForgot((v) => !v)}
-          className="mt-3 w-full text-center text-xs"
+          className="mt-3 w-full text-center text-xs disabled:opacity-60"
           style={{ color: "var(--text-faint)" }}
         >
           Forgot password?
@@ -143,6 +151,7 @@ export function Login({ onLogin }: LoginProps) {
             Ask your admin to reset it in the dashboard.
           </p>
         )}
+        </fieldset>
       </form>
     </div>
   );

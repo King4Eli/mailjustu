@@ -12,7 +12,7 @@ const SEARCH_RESULT_LIMIT = Number(process.env.SEARCH_RESULT_LIMIT) || 100;
 
 export async function GET(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const folder = req.nextUrl.searchParams.get("folder") || "INBOX";
     const q = req.nextUrl.searchParams.get("q")?.trim() || null;
     // Sequence-number cursor for older pages; unused in search mode.
@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
 // Permanently deletes every message in a folder -- Trash/Spam only.
 export async function DELETE(req: NextRequest) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const folder = req.nextUrl.searchParams.get("folder");
     if (!folder) return apiError(400, "folder is required");
     try {

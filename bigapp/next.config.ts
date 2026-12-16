@@ -4,11 +4,14 @@ import type { NextConfig } from "next";
 // API used to be a separate Express service (mail_justu_api); its logic
 // was absorbed in here (see lib/api/). No proxying needed.
 //
-// NOTE: not using output: 'standalone' -- its dependency-pruned
-// node_modules doesn't include untraced files like scripts/bootstrap-admin.js,
-// and this app is small enough that the extra image size from shipping
-// full node_modules isn't worth that friction.
+// output: "standalone" -> slim Docker image (see Dockerfile). The Dockerfile
+// copies scripts/ in separately. scripts/bootstrap-admin.js runs as plain
+// node outside Next and imports mysql2 + bcryptjs, so those are kept as real
+// packages (serverExternalPackages) instead of bundled into server chunks --
+// otherwise standalone's node_modules wouldn't contain them.
 const nextConfig: NextConfig = {
+  output: "standalone",
+  serverExternalPackages: ["mysql2", "bcryptjs"],
   async redirects() {
     return [{ source: "/", destination: "/webmail", permanent: false }];
   },

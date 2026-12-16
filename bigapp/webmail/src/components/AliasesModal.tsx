@@ -18,6 +18,8 @@ export function AliasesModal({
   const [alias, setAlias] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Delete is two-step: the trash icon arms it, then Delete / Cancel.
+  const [confirmId, setConfirmId] = useState<number | null>(null);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -104,14 +106,38 @@ export function AliasesModal({
               <span className="min-w-0 truncate" title={a.source}>
                 {a.source}
               </span>
-              <button
-                onClick={() => onDelete(a.id)}
-                aria-label={`Delete alias ${a.source}`}
-                className="shrink-0"
-                style={{ color: "var(--text-faint)" }}
-              >
-                <Trash2 size={16} />
-              </button>
+              {confirmId === a.id ? (
+                <div className="flex shrink-0 items-center gap-1.5 text-xs">
+                  <span style={{ color: "var(--text-muted)" }}>Delete?</span>
+                  <button
+                    onClick={() => {
+                      setConfirmId(null);
+                      onDelete(a.id);
+                    }}
+                    autoFocus
+                    className="rounded px-2 py-1 font-medium text-white"
+                    style={{ background: "var(--danger)" }}
+                  >
+                    Delete
+                  </button>
+                  <button
+                    onClick={() => setConfirmId(null)}
+                    className="rounded px-2 py-1"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setConfirmId(a.id)}
+                  aria-label={`Delete alias ${a.source}`}
+                  className="shrink-0"
+                  style={{ color: "var(--text-faint)" }}
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
             </div>
           ))}
           {aliases.length === 0 && (

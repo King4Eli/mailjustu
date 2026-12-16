@@ -8,7 +8,7 @@ export async function DELETE(
   { params }: { params: Promise<{ uid: string }> },
 ) {
   return withApiErrors(async () => {
-    const { email, password } = requireSession(req);
+    const { email, password } = await requireSession(req);
     const folder = req.nextUrl.searchParams.get("folder") || "Drafts";
     const uid = Number((await params).uid);
     await withImap(email, password, async (client) => {
