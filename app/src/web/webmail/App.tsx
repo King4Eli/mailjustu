@@ -892,16 +892,18 @@ export default function App() {
         { images: true },
       );
       const full = toEmailMessage(detail, message.sourceFolder);
+      // Thread cards render from threadMessages, so update the entry there
+      // as well as the top-level message (they're separate objects).
+      const same = (m: EmailMessage) =>
+        m.id === message.id && m.sourceFolder === message.sourceFolder;
       setSelectedMessage((prev) => {
         if (!prev) return prev;
-        if (prev.id === message.id) return { ...full, threadMessages: prev.threadMessages };
-        if (!prev.threadMessages) return prev;
-        return {
-          ...prev,
-          threadMessages: prev.threadMessages.map((m) =>
-            m.id === message.id ? full : m,
-          ),
-        };
+        const threadMessages = prev.threadMessages?.map((m) =>
+          same(m) ? full : m,
+        );
+        return same(prev)
+          ? { ...full, threadMessages }
+          : { ...prev, threadMessages };
       });
     } catch (err) {
       push(err instanceof Error ? err.message : "Failed to load images");
