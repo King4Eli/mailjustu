@@ -37,7 +37,7 @@ function str(name: string, fallback: string): string {
 }
 
 export function loadConfig() {
-  const mailHostname = str("MAIL_HOSTNAME", "mail.localhost");
+  const mailHostname = str("MAIL_HOSTNAME", "mail.mailjustu.test");
   const mailDomain = str("MAIL_DOMAIN", mailHostname.replace(/^mail\./, ""));
   return {
     version: str("APP_VERSION", "dev"),

@@ -1,0 +1,154 @@
+# mailjustu: a complete mail server. Everything starts with
+#
+#   docker compose up -d            (builds the images from this repo)
+#   docker compose pull && docker compose up -d   (published images instead)
+#
+# Settings come from .env (copy .env.example); secrets are generated on
+# first start by the `init` service into the `secrets` volume.
+name: mailjustu
+
+x-app: &app
+  image: ${IMAGE_PREFIX:-ghcr.io/king4eli/mailjustu}-app:${APP_VERSION:-latest}
+  build: ./app
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-env
+    MAIL_HOSTNAME: ${MAIL_HOSTNAME:-mail.mailjustu.test}
+    APP_VERSION: ${APP_VERSION:-latest}
+    DATA_DIR: /data
+    DKIM_DIR: /dkim
+    SECRETS_DIR: /secrets
+  volumes:
+    - secrets:/secrets:ro
+    - dkim:/dkim
+    - app_data:/data
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+x-mail-env: &mail-env
+  MAIL_HOSTNAME: ${MAIL_HOSTNAME:-mail.mailjustu.test}
+  MAIL_DOMAIN: ${MAIL_DOMAIN:-}
+  TZ: ${TZ:-UTC}
+
+services:
+  # First-run setup: secrets, self-signed cert, volume ownership. Exits.
+  init:
+    build: ./services/init
+    image: ${IMAGE_PREFIX:-ghcr.io/king4eli/mailjustu}-init:${APP_VERSION:-latest}
+    environment:
+      MAIL_HOSTNAME: ${MAIL_HOSTNAME:-mail.mailjustu.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - secrets:/secrets
+      - ./certs:/certs
+      - dkim:/dkim
+      - app_data:/appdata
+      - rspamd_dynamic:/rspamd-dynamic
+    restart: "no"
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: mailjustu
+      MARIADB_USER: mailjustu
+      MARIADB_PASSWORD_FILE: /secrets/db_password
+      MARIADB_ROOT_PASSWORD_FILE: /secrets/db_root_password
+      MARIADB_AUTO_UPGRADE: "1"
+    volumes:
+      - secrets:/secrets:ro
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  # Applies database migrations and creates the first domain + super admin. Exits.
+  migrate:
+    <<: *app
+    command: ["node", "dist/server/migrate.js"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    ports:
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:8080"
+
+  worker:
+    <<: *app
+    command: ["node", "dist/server/worker.js"]
+    healthcheck:
+      disable: true
+
+  postfix:
+    build: ./services/postfix
+    image: ${IMAGE_PREFIX:-ghcr.io/king4eli/mailjustu}-postfix:${APP_VERSION:-latest}
+    restart: unless-stopped
+    hostname: ${MAIL_HOSTNAME:-mail.mailjustu.test}
+    environment:
+      <<: *mail-env
+      MESSAGE_SIZE_LIMIT: ${MESSAGE_SIZE_LIMIT:-52428800}
+    volumes:
+      - secrets:/secrets:ro
+      - ./certs:/certs:ro
+      - postfix_spool:/var/spool/postfix
+    ports:
+      - "${BIND_IP:-0.0.0.0}:${SMTP_PORT:-25}:25"
+      - "${BIND_IP:-0.0.0.0}:${SUBMISSION_PORT:-587}:587"
+      - "${BIND_IP:-0.0.0.0}:${SUBMISSIONS_PORT:-465}:465"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  dovecot:
+    build: ./services/dovecot
+    image: ${IMAGE_PREFIX:-ghcr.io/king4eli/mailjustu}-dovecot:${APP_VERSION:-latest}
+    restart: unless-stopped
+    hostname: ${MAIL_HOSTNAME:-mail.mailjustu.test}
+    environment:
+      <<: *mail-env
+      DEFAULT_MAILBOX_QUOTA_MB: ${DEFAULT_MAILBOX_QUOTA_MB:-1024}
+    volumes:
+      - secrets:/secrets:ro
+      - ./certs:/certs:ro
+      - vmail:/var/vmail
+    ports:
+      - "${BIND_IP:-0.0.0.0}:${IMAP_PORT:-143}:143"
+      - "${BIND_IP:-0.0.0.0}:${IMAPS_PORT:-993}:993"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  rspamd:
+    build: ./services/rspamd
+    image: ${IMAGE_PREFIX:-ghcr.io/king4eli/mailjustu}-rspamd:${APP_VERSION:-latest}
+    restart: unless-stopped
+    volumes:
+      - secrets:/secrets:ro
+      - dkim:/dkim:ro
+      - rspamd_data:/var/lib/rspamd
+      - rspamd_dynamic:/etc/rspamd/dynamic:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  secrets:
+  db_data:
+  vmail:
+  dkim:
+  app_data:
+  postfix_spool:
+  rspamd_data:
+  rspamd_dynamic:

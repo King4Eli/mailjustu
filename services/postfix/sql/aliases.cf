@@ -1,0 +1,7 @@
+# Rendered by entrypoint.sh (@DB_*@ placeholders). Queries the app's schema
+# (app/migrations): keep them in sync with it.
+hosts = @DB_HOST@
+user = @DB_USER@
+password = @DB_PASSWORD@
+dbname = @DB_NAME@
+query = SELECT destination FROM aliases WHERE source = '%s'

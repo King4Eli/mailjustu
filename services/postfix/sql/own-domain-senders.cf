@@ -1,0 +1,7 @@
+# Rendered by entrypoint.sh (@DB_*@ placeholders). check_sender_access tries
+# the full address, then the domain: any of our domains answers REJECT.
+hosts = @DB_HOST@
+user = @DB_USER@
+password = @DB_PASSWORD@
+dbname = @DB_NAME@
+query = SELECT 'REJECT Sending as this domain requires authentication (use port 587 or 465)' FROM domains WHERE name = '%s'

@@ -1,0 +1,7 @@
+# Rendered by entrypoint.sh (@DB_*@ placeholders). Queries the app's schema
+# (app/migrations): keep them in sync with it.
+hosts = @DB_HOST@
+user = @DB_USER@
+password = @DB_PASSWORD@
+dbname = @DB_NAME@
+query = SELECT email FROM mailboxes WHERE email = '%s' AND active = 1 UNION SELECT m.email FROM aliases a JOIN mailboxes m ON m.id = a.mailbox_id WHERE a.source = '%s' AND m.active = 1

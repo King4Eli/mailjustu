@@ -1,0 +1,7 @@
+# Local settings (copy .env.example) -- never commit
+.env
+# TLS certificates (self-signed ones are generated here on first start)
+certs/
+# Backup of the pre-rewrite env files, kept locally only
+env.legacy/
+node_modules/
