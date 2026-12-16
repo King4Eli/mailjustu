@@ -95,6 +95,41 @@ docker compose up -d         # migrate runs pending migrations first
 `APP_VERSION=1.2.0` (or `sha-<commit>`) to `.env`; to use a fork's images,
 add `IMAGE_PREFIX=ghcr.io/<owner>/mailjustu`.
 
+## Automatic deploys (CI)
+
+Every push to `main` that passes lint, tests and the e2e suite publishes
+images, then the `deploy` job SSHes into the server and runs, in the
+checkout: `git checkout <commit>`, `docker compose pull`, `docker compose
+up -d`, pinned to that commit's images (`sha-<commit>`). It fails the run
+if the app isn't healthy within two minutes.
+
+One-time setup:
+
+1. On the server: a git checkout of this repo (e.g. `/opt/mailjustu`, with
+   its `.env` and `certs/`), and a deploy user in the `docker` group that
+   can `git fetch` (public repo, or a read-only deploy key).
+2. If the repository is private, its images are too: on the server run
+   `docker login ghcr.io` once as the deploy user, with a token that has
+   `read:packages`.
+3. In GitHub: Settings > Environments > New environment `production`, and
+   add these secrets there:
+
+   | Secret | Value |
+   | --- | --- |
+   | `DEPLOY_HOST` | server address |
+   | `DEPLOY_USER` | the deploy user |
+   | `DEPLOY_SSH_KEY` | a private key whose public half is in that user's `~/.ssh/authorized_keys` (make a dedicated one: `ssh-keygen -t ed25519 -f deploy_key`) |
+   | `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan -H <server>` |
+   | `DEPLOY_PATH` | the checkout path |
+   | `DEPLOY_PORT` | optional, if SSH isn't on 22 |
+
+   Optionally add required reviewers to the environment, so each deploy
+   waits for approval.
+
+Until `DEPLOY_HOST` is set the job just skips. Running `docker compose up
+-d` by hand later uses `latest` (or `APP_VERSION` from `.env`), which is the
+same build as long as nothing newer has been published.
+
 ## Day-to-day
 
 - Logs: `docker compose logs -f postfix dovecot rspamd app worker mailctl`
