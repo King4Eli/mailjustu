@@ -90,7 +90,10 @@ docker compose pull          # or: docker compose build
 docker compose up -d         # migrate runs pending migrations first
 ```
 
-Pin a release with `APP_VERSION=1.2.0` in `.env`.
+`compose.yaml` defaults to the images CI publishes
+(`ghcr.io/king4eli/mailjustu-*:latest`). To pin a release, add
+`APP_VERSION=1.2.0` (or `sha-<commit>`) to `.env`; to use a fork's images,
+add `IMAGE_PREFIX=ghcr.io/<owner>/mailjustu`.
 
 ## Day-to-day
 
