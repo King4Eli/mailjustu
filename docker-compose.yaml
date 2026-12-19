@@ -155,7 +155,7 @@ services:
       COMPOSE_PROJECT_NAME: mailjustu
       PROJECT_DIR: /project
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock
       - .:/project:ro
       - secrets:/secrets:ro
       - rspamd_dynamic:/rspamd-dynamic
