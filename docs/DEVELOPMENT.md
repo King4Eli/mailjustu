@@ -16,12 +16,14 @@ npm run lint && npm run typecheck
 | api | `tests/api` | A MariaDB. Each file creates a throwaway database, applies the migrations and drives the real Hono app, with fakes for IMAP, Sieve and SMTP (`harness.ts`) |
 | e2e | `tests/e2e` | The full stack. Real delivery, DKIM, Sieve, aliases, the worker, SMTP auth rules, spam rejection, closed internal ports |
 
-Run e2e against a local stack:
+Run e2e against a local stack, as CI does (`docker-compose.test.yml`
+replaces the app's ports with `${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-9023}`):
 
 ```bash
-docker compose up -d --build
+export COMPOSE_FILE=docker-compose.yaml:docker-compose.test.yml
+docker compose up -d --build --wait
 cd app && E2E_ADMIN_PASSWORD=$(docker compose exec -T app cat /secrets/admin_password) \
-  E2E_BASE_URL=http://127.0.0.1:8080 npm run test:e2e
+  E2E_BASE_URL=http://127.0.0.1:9023 npm run test:e2e
 ```
 
 Local changes to the stack (ports, extra volumes, …) go in

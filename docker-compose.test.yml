@@ -1,0 +1,6 @@
+# CI / e2e: the runner has no 10.50.0.1, so publish the web UI on the
+# configurable address only. Used as COMPOSE_FILE=docker-compose.yaml:docker-compose.test.yml
+services:
+  app:
+    ports: !override
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-9023}:8080"

@@ -54,8 +54,9 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     env:
-      # Only the shared stack: docker-compose.override.yml is for local/server tweaks.
-      COMPOSE_FILE: docker-compose.yaml
+      # Shared stack + test ports (docker-compose.test.yml); the local
+      # docker-compose.override.yml is not used here.
+      COMPOSE_FILE: docker-compose.yaml:docker-compose.test.yml
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -82,7 +83,7 @@ jobs:
         run: |
           E2E_ADMIN_PASSWORD="$(docker compose exec -T app cat /secrets/admin_password)"
           export E2E_ADMIN_PASSWORD
-          cd app && E2E_BASE_URL=http://127.0.0.1:8080 npm run test:e2e
+          cd app && E2E_BASE_URL=http://127.0.0.1:9023 npm run test:e2e
       - name: Logs
         if: failure()
         run: docker compose logs --no-color
