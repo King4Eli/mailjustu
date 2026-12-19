@@ -53,6 +53,9 @@ jobs:
   e2e:
     needs: test
     runs-on: ubuntu-latest
+    env:
+      # Only the shared stack: docker-compose.override.yml is for local/server tweaks.
+      COMPOSE_FILE: docker-compose.yaml
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,11 +74,9 @@ jobs:
           IMAGE_PREFIX=mailjustu-ci
           APP_VERSION=ci
           ENV
-          docker compose up -d --build
-          for _ in $(seq 1 60); do
-            [ "$(docker compose ps app --format '{{.Health}}')" = healthy ] && break
-            sleep 5
-          done
+          # --wait: until every service is healthy (rspamd takes a while on a
+          # cold start, and without it mail goes out unsigned).
+          docker compose up -d --build --wait --wait-timeout 300 || { docker compose ps -a; exit 1; }
           docker compose ps
       - name: End-to-end tests
         run: |
