@@ -5,5 +5,3 @@ certs/
 # Backup of the pre-rewrite env files, kept locally only
 env.legacy/
 node_modules/
-# Local dev overrides (merged automatically by docker compose)
-docker-compose.override.yml

@@ -1,0 +1,6 @@
+# Local dev overrides, merged automatically by `docker compose`.
+# Not committed (.gitignore): CI and the server use docker-compose.yaml + .env.
+services:
+  app:
+    ports: !override
+      - "10.50.0.1:9023:8080"
