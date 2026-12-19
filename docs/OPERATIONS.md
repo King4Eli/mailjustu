@@ -99,15 +99,17 @@ add `IMAGE_PREFIX=ghcr.io/<owner>/mailjustu`.
 
 Every push to `main` that passes CI (`ci.yml`: lint, tests, e2e, image
 publishing) triggers `deploy.yml`, which SSHes into the server and runs, in the
-checkout: `git checkout <commit>`, `docker compose pull`, `docker compose
-up -d`, pinned to that commit's images (`sha-<commit>`). It fails the run
+stack's directory, `docker compose pull` and `docker compose up -d` pinned
+to that commit's images (`sha-<commit>`). It sends only the commit hash:
+there is no git on the server, so the compose file there is not updated by
+deploys; copy a changed `docker-compose.yaml` over yourself. It fails the run
 if the app isn't healthy within two minutes.
 
 One-time setup:
 
-1. On the server: a git checkout of this repo (e.g. `/opt/mailjustu`, with
-   its `.env` and `certs/`), and a deploy user in the `docker` group that
-   can `git fetch` (public repo, or a read-only deploy key).
+1. On the server: a directory (e.g. `/opt/mailjustu`) with
+   `docker-compose.yaml`, its `.env` and `certs/`, and a deploy user in the
+   `docker` group.
 2. If the repository is private, its images are too: on the server run
    `docker login ghcr.io` once as the deploy user, with a token that has
    `read:packages`.
@@ -118,8 +120,8 @@ One-time setup:
    | --- | --- |
    | `SSH_HOST` | server address |
    | `SSH_USER` | the deploy user |
-   | `SSH_KEY` | a private key whose public half is in that user's `~/.ssh/authorized_keys` (make a dedicated one: `ssh-keygen -t ed25519 -f deploy_key`) |
-   | `DEPLOY_PATH` | the checkout path |
+   | `SSH_PRIVATE_KEY` | a private key whose public half is in that user's `~/.ssh/authorized_keys` (make a dedicated one: `ssh-keygen -t ed25519 -f deploy_key`) |
+   | `DEPLOY_PATH` | that directory |
    | `SSH_PORT` | optional, if SSH isn't on 22 |
 
    Docker commands run with `--context mailjustu_nvdio2i` on the server,
