@@ -24,6 +24,20 @@ cd app && E2E_ADMIN_PASSWORD=$(docker compose exec -T app cat /secrets/admin_pas
   E2E_BASE_URL=http://127.0.0.1:8080 npm run test:e2e
 ```
 
+Local changes to the stack (ports, extra volumes, …) go in
+`docker-compose.override.yml`, which `docker compose` merges automatically
+and git ignores, so CI and the server never see it. Lists such as `ports`
+are appended to the base file's; prefix with `!override` to replace them:
+
+```yaml
+services:
+  app:
+    ports: !override
+      - "10.50.0.1:9023:8080"
+```
+
+Point `E2E_BASE_URL` at that address when running e2e against it.
+
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit and API tests,
 then the e2e suite against a freshly built stack, then publishes images.
 
