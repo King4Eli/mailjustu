@@ -6,13 +6,13 @@
 #
 # Configure in Settings > Environments > production (add required
 # reviewers there to approve each deploy):
-#   DEPLOY_HOST         server address
-#   DEPLOY_USER         SSH user (in the docker group)
-#   DEPLOY_SSH_KEY      private key for that user
-#   DEPLOY_KNOWN_HOSTS  output of `ssh-keyscan -H <host>`
-#   DEPLOY_PATH         the git checkout on the server, e.g. /opt/mailjustu
-#   DEPLOY_PORT         optional, default 22
-# Skipped until DEPLOY_HOST is set. See docs/OPERATIONS.md.
+#   SSH_HOST     server address
+#   SSH_USER     SSH user (in the docker group)
+#   SSH_KEY      private key for that user
+#   DEPLOY_PATH  the git checkout on the server, e.g. /opt/mailjustu
+#   SSH_PORT     optional, default 22
+# The server's host key is fetched with ssh-keyscan on each run.
+# Skipped until SSH_HOST is set. See docs/OPERATIONS.md.
 name: Deploy
 
 on:
@@ -35,48 +35,48 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     env:
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
       # The commit CI tested (workflow_run), or main's head (manual run).
       DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - name: Check configuration
         id: check
         run: |
-          if [ -z "$DEPLOY_HOST" ]; then
-            echo "DEPLOY_HOST not set: skipping deploy."
+          if [ -z "$SSH_HOST" ]; then
+            echo "SSH_HOST not set: skipping deploy."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Deploy over SSH
         if: steps.check.outputs.skip != 'true'
         env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          [ -s ~/.ssh/known_hosts ] || { echo "ssh-keyscan got no host key from $SSH_HOST:$SSH_PORT" >&2; exit 1; }
           version="sha-${DEPLOY_SHA::7}"
           prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/mailjustu"
           # The remote script gets its values as arguments, never interpolated into code.
-          ssh -i ~/.ssh/id_deploy -p "$DEPLOY_PORT" -o BatchMode=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "$DEPLOY_PATH" "$DEPLOY_SHA" "$version" "$prefix" <<'REMOTE'
+          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" -o BatchMode=yes \
+            "$SSH_USER@$SSH_HOST" bash -s -- "$DEPLOY_PATH" "$DEPLOY_SHA" "$version" "$prefix" <<'REMOTE'
           set -euo pipefail
           path="$1"; sha="$2"; version="$3"; prefix="$4"
           cd "$path"
           git fetch --quiet origin main
           git checkout --quiet --detach "$sha"
           export APP_VERSION="$version" IMAGE_PREFIX="$prefix"
-          docker compose pull --quiet
-          docker compose up -d
+          docker --context mailjustu_nvdio2i compose pull --quiet
+          docker --context mailjustu_nvdio2i compose up -d
           for _ in $(seq 1 40); do
-            [ "$(docker compose ps app --format '{{.Health}}')" = healthy ] && { echo "deployed $version"; exit 0; }
+            [ "$(docker --context mailjustu_nvdio2i compose ps app --format '{{.Health}}')" = healthy ] && { echo "deployed $version"; exit 0; }
             sleep 3
           done
-          docker compose ps
-          docker compose logs --tail 50 migrate app
+          docker --context mailjustu_nvdio2i compose ps
+          docker --context mailjustu_nvdio2i compose logs --tail 50 migrate app
           echo "app did not become healthy" >&2
           exit 1
           REMOTE

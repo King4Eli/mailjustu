@@ -116,18 +116,23 @@ One-time setup:
 
    | Secret | Value |
    | --- | --- |
-   | `DEPLOY_HOST` | server address |
-   | `DEPLOY_USER` | the deploy user |
-   | `DEPLOY_SSH_KEY` | a private key whose public half is in that user's `~/.ssh/authorized_keys` (make a dedicated one: `ssh-keygen -t ed25519 -f deploy_key`) |
-   | `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan -H <server>` |
+   | `SSH_HOST` | server address |
+   | `SSH_USER` | the deploy user |
+   | `SSH_KEY` | a private key whose public half is in that user's `~/.ssh/authorized_keys` (make a dedicated one: `ssh-keygen -t ed25519 -f deploy_key`) |
    | `DEPLOY_PATH` | the checkout path |
-   | `DEPLOY_PORT` | optional, if SSH isn't on 22 |
+   | `SSH_PORT` | optional, if SSH isn't on 22 |
+
+   Docker commands run with `--context mailjustu_nvdio2i` on the server,
+   so that context must exist for the deploy user (`docker context ls`).
+
+   The server's host key is fetched with `ssh-keyscan` at the start of
+   each deploy, so there is no known-hosts secret to keep up to date.
 
    Optionally add required reviewers to the environment, so each deploy
    waits for approval.
 
 You can also run it by hand: Actions > Deploy > Run workflow (deploys
-main's current head). Until `DEPLOY_HOST` is set the job just skips. Running `docker compose up
+main's current head). Until `SSH_HOST` is set the job just skips. Running `docker compose up
 -d` by hand later uses `latest` (or `APP_VERSION` from `.env`), which is the
 same build as long as nothing newer has been published.
 
