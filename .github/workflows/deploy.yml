@@ -8,7 +8,7 @@
 # reviewers there to approve each deploy):
 #   SSH_HOST     server address
 #   SSH_USER     SSH user (in the docker group)
-#   SSH_KEY      private key for that user
+#   SSH_PRIVATE_KEY      private key for that user
 #   DEPLOY_PATH  the git checkout on the server, e.g. /opt/mailjustu
 #   SSH_PORT     optional, default 22
 # The server's host key is fetched with ssh-keyscan on each run.
@@ -49,13 +49,13 @@ jobs:
       - name: Deploy over SSH
         if: steps.check.outputs.skip != 'true'
         env:
-          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
           [ -s ~/.ssh/known_hosts ] || { echo "ssh-keyscan got no host key from $SSH_HOST:$SSH_PORT" >&2; exit 1; }
           version="sha-${DEPLOY_SHA::7}"
