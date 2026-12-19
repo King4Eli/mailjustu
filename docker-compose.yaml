@@ -82,8 +82,8 @@ services:
   app:
     <<: *app
     ports:
-      - "${HTTP_BIND:-10.50.0.1}:${HTTP_PORT:-9023}:8080"
-
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-9023}:8080"
+      - 10.50.0.1:9023:8080
   worker:
     <<: *app
     command: ["node", "dist/server/worker.js"]
